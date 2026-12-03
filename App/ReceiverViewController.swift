@@ -391,15 +391,15 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
     private let headUnitOutput = ChoiceMenu(items: HeadUnitOutput.visibleModes.map(\.title))
     private enum HeadUnitOutput: Int {
         // Persisted in headUnitOutputV2. Append new modes after existing values.
-        // 本田（honda）追加在末尾：枚举 raw value 会持久化到 headUnitOutputV2，不能插队改号。
-        case browser, carLife, airPlay, tailing, ninebot, zeeho, ninebotSeven, ninebot43, zeehoSEPlus, zeehoAE2, cfmoto5, cfmoto62, cfmoto700MT, cfmoto800MT, cfmoto675SRR, benelliTRK, vogeDS800X, zontes368E, zontes368G, zontes703RR, qjSRT550, kove625X, moriniXCape1200, kove450Rally, kove800X, shouqu, zeehoAE4i, koveInstrument, honda = 28
+        // 本田（honda）与飞戈（feige）追加在末尾：枚举 raw value 会持久化到 headUnitOutputV2，不能插队改号。
+        case browser, carLife, airPlay, tailing, ninebot, zeeho, ninebotSeven, ninebot43, zeehoSEPlus, zeehoAE2, cfmoto5, cfmoto62, cfmoto700MT, cfmoto800MT, cfmoto675SRR, benelliTRK, vogeDS800X, zontes368E, zontes368G, zontes703RR, qjSRT550, kove625X, moriniXCape1200, kove450Rally, kove800X, shouqu, zeehoAE4i, koveInstrument, honda = 28, feige = 29
         // Display order is independent of the persisted raw values above.
         /// 输出菜单实际显示的模式：只保留「浏览器」和「本田」。
     /// 浏览器用于让用户先验证 iPhone 本身能否正常开启 CarPlay，
     /// 其余车型是上游适配，本分支不暴露（枚举与 menuOrder 保留，避免旧设置反序列化失败）。
-    static let visibleModes: [Self] = [.browser, .honda]
+    static let visibleModes: [Self] = [.browser, .feige]
 
-    static let menuOrder: [Self] = [.browser, .carLife, .airPlay, .ninebot43, .ninebot, .ninebotSeven, .tailing, .zeeho, .zeehoSEPlus, .zeehoAE2, .zeehoAE4i, .cfmoto5, .cfmoto62, .honda, .cfmoto700MT, .cfmoto800MT, .cfmoto675SRR, .shouqu, .benelliTRK, .vogeDS800X, .zontes368E, .zontes368G, .zontes703RR, .qjSRT550, .kove625X, .koveInstrument, .moriniXCape1200, .kove450Rally, .kove800X]
+    static let menuOrder: [Self] = [.browser, .carLife, .airPlay, .ninebot43, .ninebot, .ninebotSeven, .tailing, .zeeho, .zeehoSEPlus, .zeehoAE2, .zeehoAE4i, .cfmoto5, .cfmoto62, .honda, .cfmoto700MT, .cfmoto800MT, .cfmoto675SRR, .shouqu, .benelliTRK, .vogeDS800X, .zontes368E, .zontes368G, .zontes703RR, .qjSRT550, .kove625X, .koveInstrument, .moriniXCape1200, .kove450Rally, .kove800X, .feige]
         var menuIndex: Int { Self.menuOrder.firstIndex(of: self)! }
         var title: String {
             switch self {
@@ -417,6 +417,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
             case .cfmoto5: return CWL("春风 5 寸")
             case .cfmoto62: return CWL("春风 6.2 寸")
             case .honda: return CWL("本田(全适配)")
+        case .feige: return CWL("飞戈 480×640")
             default: return motorcycleProfile?.menuTitle ?? ""
             }
         }
@@ -444,6 +445,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
             case .cfmoto675SRR: return .cfmoto675SRR
             case .benelliTRK: return .benelliTRK
             case .vogeDS800X: return .vogeDS800X
+        case .feige: return .feige
             case .zontes368E: return .zontes368E
             case .zontes368G: return .zontes368G
             case .zontes703RR: return .zontes703RR
@@ -489,7 +491,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
     }
     private var outputMode: HeadUnitOutput {
         let index = headUnitOutput.selectedSegmentIndex
-        return HeadUnitOutput.visibleModes.indices.contains(index) ? HeadUnitOutput.visibleModes[index] : .honda
+        return HeadUnitOutput.visibleModes.indices.contains(index) ? HeadUnitOutput.visibleModes[index] : .feige
     }
     /// 仪表自己出画面时，本机预览只是额外负担：离开 App 后暂停解码，也不再开画中画。
     private var pausesLocalPreviewWhenInactive: Bool { outputMode == .zeehoSEPlus || outputMode == .zeehoAE4i }
@@ -2421,7 +2423,7 @@ extension ReceiverViewController {
             (CWL("首驱"), [.shouqu]),
             (CWL("贝纳利"), [.benelliTRK]), (CWL("无极"), [.vogeDS800X]),
             (CWL("升仕"), [.zontes368E, .zontes368G, .zontes703RR]),
-            (CWL("钱江"), [.qjSRT550]), (CWL("凯越"), [.kove625X, .koveInstrument, .kove450Rally, .kove800X]),
+            (CWL("钱江"), [.qjSRT550]), (CWL("凯越"), [.kove625X, .koveInstrument, .kove450Rally, .kove800X, .feige]),
             (CWL("摩托莫里尼"), [.moriniXCape1200])
         ]
         // 只保留两个输出项，不再需要品牌分组菜单。
@@ -2486,7 +2488,7 @@ extension ReceiverViewController {
         keepAliveSwitch.addTarget(self, action: #selector(keepAliveChanged), for: .valueChanged)
         let savedOutput = defaults.object(forKey: "headUnitOutputV2") as? Int
         let previousOutput = defaults.object(forKey: "headUnitOutput") as? Int
-        let legacyOutput: HeadUnitOutput = defaults.bool(forKey: "carLifeEnabled") ? .carLife : .honda
+        let legacyOutput: HeadUnitOutput = defaults.bool(forKey: "carLifeEnabled") ? .carLife : .feige
         let migratedOutput = previousOutput.map { $0 == 1 ? HeadUnitOutput.carLife : .browser } ?? legacyOutput
         let resolvedOutput: HeadUnitOutput = {
             if let saved = savedOutput.flatMap(HeadUnitOutput.init(rawValue:)),

@@ -128,6 +128,8 @@ final class MotorcycleOutput {
                                 return nil
                             }
                             guard let jpeg else { continue }
+                            // 第一帧真实画面到达，通知 Erya 停止发送占位黑帧。
+                            erya?.markRealFrame()
                             try erya?.send(jpeg); try yunmo?.send(jpeg); try shouqu?.send(jpeg)
                             report("正在投屏 · \(encodeWidth)×\(encodeHeight) · JPEG · \(profile.fps) FPS")
                             continue

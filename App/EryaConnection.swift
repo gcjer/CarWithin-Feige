@@ -1,4 +1,5 @@
 import Foundation
+import UIKit
 
 /// Independent Erya JPEG session; deliberately does not probe Yunmo/OTA ports.
 final class EryaConnection: @unchecked Sendable {
@@ -12,6 +13,9 @@ final class EryaConnection: @unchecked Sendable {
     private var lastReply = ProcessInfo.processInfo.systemUptime
     private var began = ProcessInfo.processInfo.systemUptime
     private var frames = 0
+    /// 车机等画面时发的占位黑帧（收到真实画面后自动停止）。
+    private var placeholderTimer: DispatchSourceTimer?
+    private var gotRealFrame = false
     private let log: (String) -> Void
     init(log: @escaping (String) -> Void) { self.log = log }
 
@@ -36,12 +40,48 @@ final class EryaConnection: @unchecked Sendable {
                 if let error { throw error }
                 if let ready {
                     log("Erya negotiated \(ready.width)×\(ready.height) encoding=\(ready.encoding); JPEG ACK pacing")
+                    // 车机收到 MIRROR_START 后就开始等画面，约 8 秒收不到帧会主动断开。
+                    // CarPlay 从认证到出画面需要 3–5 秒，先持续发黑色占位帧保活，
+                    // 等真实画面到达后由 markRealFrame() 停止。
+                    startPlaceholder(width: ready.width, height: ready.height, socket: v)
                     return (ready.width, ready.height)
                 }
             }
             throw TailingError.timeout("Erya 未返回 OK 参数，请核对仪表互联页面、IP 和端口")
         } catch { close(); throw error }
     }
+    /// 持续发送黑色占位帧，避免车机在 CarPlay 出画面之前超时断开。
+    private func startPlaceholder(width: Int, height: Int, socket: TailingSocket) {
+        guard let jpeg = Self.blackJPEG(width: width, height: height) else { return }
+        log("Erya 占位帧已启动（\(width)×\(height)，等待 CarPlay 画面）")
+        let timer = DispatchSource.makeTimerSource(queue: DispatchQueue.global(qos: .utility))
+        timer.schedule(deadline: .now() + 0.1, repeating: .milliseconds(200))
+        var sequence: UInt32 = 0
+        timer.setEventHandler { [weak self] in
+            guard let self else { timer.cancel(); return }
+            self.condition.lock()
+            let stopped = self.closed || self.gotRealFrame
+            self.condition.unlock()
+            if stopped { timer.cancel(); return }
+            sequence &+= 200
+            guard let packet = try? EryaProtocol.jpeg(jpeg, milliseconds: sequence) else { return }
+            try? socket.write(packet)
+        }
+        timer.resume()
+        placeholderTimer = timer
+    }
+
+    /// 生成一张纯黑 JPEG，用于占位。
+    private static func blackJPEG(width: Int, height: Int) -> Data? {
+        let size = CGSize(width: max(16, width), height: max(16, height))
+        let renderer = UIGraphicsImageRenderer(size: size)
+        let image = renderer.image { context in
+            UIColor.black.setFill()
+            context.fill(CGRect(origin: .zero, size: size))
+        }
+        return image.jpegData(compressionQuality: 0.4)
+    }
+
     private func connect(local: String, target: String, port: UInt16, isControl: Bool) throws -> TailingSocket {
         let channel = isControl ? "control" : "video"
         for attempt in 1...3 {
@@ -147,7 +187,21 @@ final class EryaConnection: @unchecked Sendable {
         try socket.write(EryaProtocol.jpeg(jpeg, milliseconds: elapsed))
         if count == 1 || count % 100 == 0 { log("Erya JPEG sent frame=\(count) bytes=\(jpeg.count)") }
     }
+    /// 收到第一帧真实画面后调用，停止占位帧。
+    func markRealFrame() {
+        condition.lock()
+        let already = gotRealFrame
+        gotRealFrame = true
+        condition.unlock()
+        guard !already else { return }
+        placeholderTimer?.cancel()
+        placeholderTimer = nil
+        log("Erya 真实画面已就绪，停止占位帧")
+    }
+
     func close() {
+        placeholderTimer?.cancel()
+        placeholderTimer = nil
         condition.lock()
         guard !closed else { condition.unlock(); return }
         closed = true; let c = control, v = video; control = nil; video = nil; permit = false

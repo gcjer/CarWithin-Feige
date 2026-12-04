@@ -334,7 +334,7 @@ final class PxcConnection: @unchecked Sendable {
             "token": 0,
             "pubkey": try identity.publicKey().base64EncodedString(),
             "encryptedHUID": signature.base64EncodedString(),
-            "bluetoothName": "CarWithin",
+            "bluetoothName": "HondaDash",
             "supportH264IFrame": true,
             "supportFunction": 0,
             "appVersionFingerPrint": "carwithin"

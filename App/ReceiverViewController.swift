@@ -580,7 +580,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        title = "CarWithin"
+        title = "HondaDash"
         navigationItem.largeTitleDisplayMode = .never
         view.backgroundColor = .systemGroupedBackground
         navigationItem.rightBarButtonItem = UIBarButtonItem(image: UIImage(systemName: "gearshape.fill"), style: .plain, target: self, action: #selector(toggleSettings))
@@ -2404,7 +2404,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
             if !logView.text.isEmpty { logView.scrollRangeToVisible(NSRange(location: logView.text.utf16.count - 1, length: 1)) }
         }
         LocalDiagnosticLog.append("\(timestamp)  \(message)")
-        NSLog("[CarWithin] %@", message)
+        NSLog("[HondaDash] %@", message)
     }
 }
 

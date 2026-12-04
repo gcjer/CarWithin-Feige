@@ -36,7 +36,7 @@ enum BrowserReceiverPage {
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="icon" href="data:,">
-<title>CarWithin</title>
+<title>HondaDash</title>
 <style>
 :root{color-scheme:dark}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#05070b;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
 main{position:relative;width:100%;height:100%}video,canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;pointer-events:none}
@@ -55,7 +55,7 @@ main{position:relative;width:100%;height:100%}video,canvas{position:absolute;ins
 </style>
 </head>
 <body><main><video id="video" muted autoplay playsinline disablepictureinpicture disableremoteplayback></video><canvas id="view" hidden></canvas><canvas id="hold" hidden></canvas><div id="touch"></div></main>
-<div id="top"><div id="status" class="badge"><span class="dot"></span><span>正在连接 CarWithin…</span></div><div class="toolbar">
+<div id="top"><div id="status" class="badge"><span class="dot"></span><span>正在连接 HondaDash…</span></div><div class="toolbar">
   <div class="actions"><a id="fast" class="chip" hidden>配置 HTTPS</a><button id="statsButton">统计</button><button id="full">全屏</button></div>
   <button id="enableAudio" hidden>开启声音</button>
 </div></div>
@@ -304,7 +304,7 @@ viewerBytes[6]=(viewerBytes[6]&15)|64;viewerBytes[8]=(viewerBytes[8]&63)|128;
 const viewerHex=Array.from(viewerBytes,b=>b.toString(16).padStart(2,'0')).join('');
 const viewerID=viewerHex.replace(/^(........)(....)(....)(....)(............)$/,'$1-$2-$3-$4-$5');
 function connect(){
- setStatus('正在连接 CarWithin…');
+ setStatus('正在连接 HondaDash…');
  ws=new WebSocket(`${location.protocol==='https:'?'wss':'ws'}://${location.host}/stream`);ws.binaryType='arraybuffer';
  ws.onopen=()=>{
   ping();

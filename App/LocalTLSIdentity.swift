@@ -236,7 +236,7 @@ extension LocalTLSIdentity {
         let certificate: [String: Any] = [
             "PayloadType": "com.apple.security.root", "PayloadVersion": 1,
             "PayloadUUID": UUID().uuidString, "PayloadIdentifier": identifier + ".root",
-            "PayloadDisplayName": CWL("CarWithin HTTPS 根证书"), "PayloadContent": root
+            "PayloadDisplayName": CWL("HondaDash HTTPS 根证书"), "PayloadContent": root
         ]
         let configuration: [String: Any] = [
             "PayloadType": "Configuration", "PayloadVersion": 1,

@@ -39,7 +39,7 @@ final class EryaConnection: @unchecked Sendable {
                 if stopped { throw TailingError.closed }
                 if let error { throw error }
                 if let ready {
-                    log("Erya negotiated \(ready.width)×\(ready.height) encoding=\(ready.encoding); JPEG ACK pacing")
+                    log("Erya negotiated \(ready.width)×\(ready.height) bitrate=\(ready.encoding)kbps; JPEG ACK pacing")
                     // 车机收到 MIRROR_START 后就开始等画面，约 8 秒收不到帧会主动断开。
                     // CarPlay 从认证到出画面需要 3–5 秒，先持续发黑色占位帧保活，
                     // 等真实画面到达后由 markRealFrame() 停止。
@@ -146,8 +146,9 @@ final class EryaConnection: @unchecked Sendable {
                 condition.lock()
                 switch reply {
                 case .parameters(let p):
-                    if p.encoding != 420 { failure = TailingError.protocolFailure("Erya 当前实验仅支持 JPEG 420，仪表返回 \(p.encoding)") }
-                    else if let old = parameters, old != p { failure = TailingError.protocolFailure("Erya 参数改变，请重新连接") }
+                    // 实测飞戈返回的 u16(9) 是码率（3000 kbps），不是 JPEG 采样格式，
+                    // 之前按 420 校验会直接判失败。这里只校验尺寸，码率仅记录。
+                    if let old = parameters, old != p { failure = TailingError.protocolFailure("Erya 参数改变，请重新连接") }
                     else { parameters = p }
                 case .event(let json):
                     if json["ack"] != nil { permit = true }
